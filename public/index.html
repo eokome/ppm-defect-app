@@ -58,7 +58,8 @@
       <div class="actions">
         <button type="button" id="go-defect">Report defect</button>
         <button type="button" id="go-inspection">Request inspection</button>
-        <button type="button" id="go-decision" disabled>Record rework or reject decision</button>
+        <!-- aria-describedby: screen readers read the hint that says why it is disabled -->
+        <button type="button" id="go-decision" disabled aria-describedby="decision-hint">Record rework or reject decision</button>
       </div>
       <p class="note" id="decision-hint"></p>
       <table>
@@ -74,11 +75,11 @@
     <h2 id="defect-title">Report Defect</h2>
     <p id="defect-assembly"></p>
     <form id="defect-form">
-      <label>Reported by
+      <label>Reported by (required)
         <select name="employee_id" class="employee-select" required></select>
       </label>
       <label>Defect time <input type="datetime-local" name="activity_time"></label>
-      <label>Defect description
+      <label>Defect description (required)
         <textarea name="notes" rows="4" required></textarea>
       </label>
       <div class="actions">
@@ -101,7 +102,7 @@
             <option value="Re-inspection">Re-inspection</option>
           </select>
         </label>
-        <label>Requested by
+        <label>Requested by (required)
           <select name="requested_by" class="employee-select" required></select>
         </label>
         <button type="submit">Submit request</button>
@@ -109,10 +110,10 @@
 
       <form id="inspection-form" aria-labelledby="result-heading">
         <h3 id="result-heading">B. Record inspection result</h3>
-        <label>Request
+        <label>Request (required)
           <select name="request_id" id="request-select" required></select>
         </label>
-        <label>Inspected by
+        <label>Inspected by (required)
           <select name="inspected_by" class="employee-select" required></select>
         </label>
         <label>Inspected at <input type="datetime-local" name="inspected_at"></label>
@@ -149,9 +150,11 @@
         <select name="authorized_by" class="employee-select" required></select>
       </label>
       <div class="actions">
-        <button type="submit" id="decision-submit">Save decision</button>
+        <!-- aria-describedby: screen readers read the hint that says why it is disabled -->
+        <button type="submit" id="decision-submit" aria-describedby="decision-submit-hint">Save decision</button>
         <a href="#assembly">Cancel</a>
       </div>
+      <p class="note" id="decision-submit-hint"></p>
     </form>
   </section>
 </main>

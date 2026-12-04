@@ -26,7 +26,8 @@ function say(msg) {
 
 function fail(err) {
   $('#message').textContent = '';
-  $('#error').textContent = err.message;
+  // "Error:" so errors are not shown by color alone
+  $('#error').textContent = `Error: ${err.message}`;
 }
 
 function el(tag, text, attrs = {}) {
@@ -82,14 +83,18 @@ function renderOrders(rows) {
   const body = $('#orders-body');
   body.replaceChildren();
   if (!rows.length) {
-    body.appendChild(el('tr', 'No production orders match your search.'));
+    // Text goes in a cell that spans all 7 columns, so screen readers read it
+    const row = el('tr');
+    row.appendChild(el('td', 'No production orders match your search.', { colspan: '7' }));
+    body.appendChild(row);
     return;
   }
   rows.forEach((o) => {
     const tr = el('tr');
     [o.order_id, o.spec_id, o.customer_order_ref, o.quantity_ordered, String(o.due_date).slice(0, 10), o.order_status]
       .forEach((v) => tr.appendChild(el('td', v)));
-    const btn = el('button', 'Open', { type: 'button' });
+    // Name each button with its order, e.g. "Open PO-1001", so they are not all just "Open"
+    const btn = el('button', 'Open', { type: 'button', 'aria-label': `Open ${o.order_id}` });
     btn.addEventListener('click', () => showOrderAssemblies(o.order_id, o.order_id).catch(fail));
     const cell = el('td');
     cell.appendChild(btn);
@@ -269,7 +274,8 @@ async function loadDecisionView() {
   });
   const ok = li && li.result === 'Fail';
   $('#decision-submit').disabled = !ok;
-  if (!ok) say('A decision needs a failed inspection first.');
+  // Show the reason next to the button (linked by aria-describedby) instead of only in the message area
+  $('#decision-submit-hint').textContent = ok ? '' : 'A decision needs a failed inspection first.';
 }
 
 $('#decision-form').addEventListener('submit', async (e) => {
