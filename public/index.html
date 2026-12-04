@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PPM Defective Assembly Handling</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<header>
+  <h1>PPM: Defective Assembly Handling</h1>
+  <nav aria-label="Main">
+    <a href="#orders">Orders</a>
+    <a href="#assembly">Assembly</a>
+    <a href="#defect">Report defect</a>
+    <a href="#inspection">Inspection</a>
+    <a href="#decision">Rework or reject</a>
+  </nav>
+</header>
+
+<main id="main">
+
+  <!-- Screen 1: Production Order Search -->
+  <section id="orders" aria-labelledby="orders-title">
+    <h2 id="orders-title">Production Orders</h2>
+    <form id="order-search">
+      <label>Order ID <input name="order_id" placeholder="e.g. PO-1001"></label>
+      <label>Order status
+        <select name="status">
+          <option>All</option><option>Open</option><option>In progress</option><option>Completed</option>
+        </select>
+      </label>
+      <label>Due on or before <input type="date" name="due_before"></label>
+      <button type="submit">Search</button>
+    </form>
+    <table>
+      <caption>Production orders</caption>
+      <thead>
+        <tr><th scope="col">Order ID</th><th scope="col">Spec ID</th><th scope="col">Customer order ref</th>
+            <th scope="col">Quantity ordered</th><th scope="col">Due date</th><th scope="col">Order status</th><th scope="col">Action</th></tr>
+      </thead>
+      <tbody id="orders-body"></tbody>
+    </table>
+    <div id="order-assemblies"></div>
+  </section>
+
+  <!-- Screen 2: Assembly Detail -->
+  <section id="assembly" aria-labelledby="assembly-title" hidden>
+    <h2 id="assembly-title">Assembly Detail</h2>
+    <form id="assembly-find">
+      <label>Unit tag <input name="unit_tag" placeholder="e.g. U-0007" required></label>
+      <button type="submit">Find assembly</button>
+    </form>
+    <div id="assembly-detail" hidden>
+      <p id="assembly-path"></p>
+      <dl id="assembly-facts"></dl>
+      <div class="actions">
+        <button type="button" id="go-defect">Report defect</button>
+        <button type="button" id="go-inspection">Request inspection</button>
+        <button type="button" id="go-decision" disabled>Record rework or reject decision</button>
+      </div>
+      <p class="note" id="decision-hint"></p>
+      <table>
+        <caption>Activity log</caption>
+        <thead><tr><th scope="col">Activity time</th><th scope="col">Activity type</th><th scope="col">Employee</th><th scope="col">Notes</th></tr></thead>
+        <tbody id="activity-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Screen 3: Report Defect -->
+  <section id="defect" aria-labelledby="defect-title" hidden>
+    <h2 id="defect-title">Report Defect</h2>
+    <p id="defect-assembly"></p>
+    <form id="defect-form">
+      <label>Reported by
+        <select name="employee_id" class="employee-select" required></select>
+      </label>
+      <label>Defect time <input type="datetime-local" name="activity_time"></label>
+      <label>Defect description
+        <textarea name="notes" rows="4" required></textarea>
+      </label>
+      <div class="actions">
+        <button type="submit">Save defect report</button>
+        <a href="#assembly">Cancel</a>
+      </div>
+    </form>
+  </section>
+
+  <!-- Screen 4: Inspection -->
+  <section id="inspection" aria-labelledby="inspection-title" hidden>
+    <h2 id="inspection-title">Inspection</h2>
+    <p id="inspection-assembly"></p>
+    <div class="two-col">
+      <form id="request-form" aria-labelledby="request-heading">
+        <h3 id="request-heading">A. Request inspection</h3>
+        <label>Request type
+          <select name="request_type">
+            <option value="Initial">Initial inspection</option>
+            <option value="Re-inspection">Re-inspection</option>
+          </select>
+        </label>
+        <label>Requested by
+          <select name="requested_by" class="employee-select" required></select>
+        </label>
+        <button type="submit">Submit request</button>
+      </form>
+
+      <form id="inspection-form" aria-labelledby="result-heading">
+        <h3 id="result-heading">B. Record inspection result</h3>
+        <label>Request
+          <select name="request_id" id="request-select" required></select>
+        </label>
+        <label>Inspected by
+          <select name="inspected_by" class="employee-select" required></select>
+        </label>
+        <label>Inspected at <input type="datetime-local" name="inspected_at"></label>
+        <fieldset>
+          <legend>Result (required)</legend>
+          <label><input type="radio" name="result" value="Pass" required> Pass</label>
+          <label><input type="radio" name="result" value="Fail"> Fail</label>
+        </fieldset>
+        <fieldset>
+          <legend>Reworkable (required if Fail)</legend>
+          <label><input type="radio" name="reworkable" value="Yes"> Yes</label>
+          <label><input type="radio" name="reworkable" value="No"> No</label>
+        </fieldset>
+        <button type="submit">Save inspection</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Screen 5: Rework or Reject Decision -->
+  <section id="decision" aria-labelledby="decision-title" hidden>
+    <h2 id="decision-title">Rework or Reject Decision</h2>
+    <p id="decision-assembly"></p>
+    <dl id="decision-summary"></dl>
+    <form id="decision-form">
+      <fieldset>
+        <legend>Decision (required)</legend>
+        <label><input type="radio" name="decision" value="Rework"> Rework: assign to an assembler</label>
+        <label><input type="radio" name="decision" value="Reject"> Reject: Inventory is notified</label>
+      </fieldset>
+      <label>Assign to (required for Rework)
+        <select name="assigned_to" class="employee-select"></select>
+      </label>
+      <label>Authorized by (supervisor, required)
+        <select name="authorized_by" class="employee-select" required></select>
+      </label>
+      <div class="actions">
+        <button type="submit" id="decision-submit">Save decision</button>
+        <a href="#assembly">Cancel</a>
+      </div>
+    </form>
+  </section>
+</main>
+
+<p id="message" role="status" aria-live="polite"></p>
+<p id="error" role="alert"></p>
+
+<script src="app.js"></script>
+</body>
+</html>
