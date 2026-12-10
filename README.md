@@ -17,6 +17,7 @@ Five screens from the Group 6 wireframes, backed by the consolidated PPM databas
 - R-5 and R-6: Decision must be Rework or Reject. Rework needs an assignee.
 - R-7: The person who authorizes a decision must have a role containing "supervisor".
 - A rejected assembly cannot receive another decision.
+- One decision per inspection: once a Rework or Reject is saved for a failed inspection, a second decision on that inspection is refused. Record a new inspection to decide again.
 
 ## Run locally
 
