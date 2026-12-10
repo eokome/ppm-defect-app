@@ -192,7 +192,8 @@ async function loadDefectView() {
   if (!assemblyId) throw new Error('Choose an assembly first (Assembly Detail).');
   if (!employees.length) employees = await api('GET', '/api/employees');
   fillEmployeeSelects();
-  $('#defect-assembly').textContent = `Assembly ${assemblyId}`;
+  const a = await api('GET', `/api/assemblies/${encodeURIComponent(assemblyId)}`);
+  $('#defect-assembly').textContent = `Assembly ${a.unit_tag}`;
 }
 
 $('#defect-form').addEventListener('submit', async (e) => {
@@ -217,7 +218,8 @@ async function loadInspectionView() {
   if (!assemblyId) throw new Error('Choose an assembly first (Assembly Detail).');
   if (!employees.length) employees = await api('GET', '/api/employees');
   fillEmployeeSelects();
-  $('#inspection-assembly').textContent = `Assembly ${assemblyId}`;
+  const a = await api('GET', `/api/assemblies/${encodeURIComponent(assemblyId)}`);
+  $('#inspection-assembly').textContent = `Assembly ${a.unit_tag}`;
   const reqs = await api('GET', `/api/assemblies/${encodeURIComponent(assemblyId)}/requests`);
   const sel = $('#request-select');
   sel.replaceChildren(el('option', reqs.length ? 'Select request' : 'No open requests', { value: '' }));

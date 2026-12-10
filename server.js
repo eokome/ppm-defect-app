@@ -242,6 +242,11 @@ app.post('/api/inspections', wrap(async (req, res) => {
     if (result === 'Pass') {
       await conn.query("UPDATE assembly SET current_status = 'Inspected' WHERE assembly_id = ?", [assemblyId]);
     }
+    await conn.query(
+      `INSERT INTO activity_log (log_id, assembly_id, employee_id, activity_type, activity_time, notes)
+       VALUES (?, ?, ?, 'Inspection recorded', ?, ?)`,
+      [newId('LOG'), assemblyId, inspected_by, now, `Result: ${result}`]
+    );
   });
   res.status(201).json({ inspection_id: inspectionId, message: 'Inspection result saved.' });
 }));
@@ -303,6 +308,12 @@ app.post('/api/decisions', wrap(async (req, res) => {
       [decisionId, latest.inspection_id, authorized_by, decision === 'Rework' ? assigned_to : null, decision, now]
     );
     await conn.query('UPDATE assembly SET current_status = ? WHERE assembly_id = ?', [newStatus, assembly_id]);
+    await conn.query(
+      `INSERT INTO activity_log (log_id, assembly_id, employee_id, activity_type, activity_time, notes)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [newId('LOG'), assembly_id, authorized_by, decision === 'Rework' ? 'Rework decided' : 'Rejected', now,
+        decision === 'Rework' ? `Assigned to ${assigned_to}` : null]
+    );
     if (decision === 'Reject') {
       await conn.query(
         `INSERT INTO inventory_hold_event (hold_event_id, assembly_id, inspection_id, decision_id, event_type, event_time)
