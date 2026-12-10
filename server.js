@@ -27,6 +27,8 @@ const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).cat
 const bad = (res, msg) => res.status(400).json({ error: msg });
 const conflict = (res, msg) => res.status(409).json({ error: msg });
 
+const ALREADY_DECIDED = 'A decision was already recorded for this inspection. Record a new inspection to decide again.';
+
 // Creates IDs like "LOG-M3X9K2AB" for text primary keys. Keep under the column length.
 const newId = (prefix) =>
   `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`.toUpperCase();
@@ -54,7 +56,8 @@ async function inTransaction(fn) {
 async function latestInspection(db, assemblyId) {
   const [rows] = await db.query(
     `SELECT r.inspection_id, r.request_id, r.result, r.reworkable, r.inspected_at,
-            e.name AS inspected_by
+            e.name AS inspected_by,
+            (SELECT COUNT(*) FROM rework_decision d WHERE d.inspection_id = r.inspection_id) AS decision_count
        FROM inspection_record r
        JOIN inspection_request ir ON ir.request_id = r.request_id
        LEFT JOIN employee e ON e.employee_id = r.inspected_by
@@ -262,6 +265,9 @@ app.post('/api/decisions', wrap(async (req, res) => {
   if (!latest || latest.result !== 'Fail') {
     return conflict(res, 'A decision needs a failed inspection first.');
   }
+  if (latest.decision_count > 0) {
+    return conflict(res, ALREADY_DECIDED);
+  }
   // MySQL returns BOOLEAN columns as 1 or 0.
   if (decision === 'Rework' && !latest.reworkable) {
     return conflict(res, 'This failed inspection is marked not reworkable. Reject it instead.');
@@ -281,7 +287,16 @@ app.post('/api/decisions', wrap(async (req, res) => {
   const now = new Date();
   const newStatus = decision === 'Rework' ? 'Rework' : 'Rejected';
 
-  await inTransaction(async (conn) => {
+  const saved = await inTransaction(async (conn) => {
+    // Lock the assembly row so two decisions can't be saved at the same time.
+    await conn.query('SELECT assembly_id FROM assembly WHERE assembly_id = ? FOR UPDATE', [assembly_id]);
+    // One decision per inspection. A new inspection is needed to decide again.
+    const [prior] = await conn.query(
+      'SELECT decision_id FROM rework_decision WHERE inspection_id = ? LIMIT 1',
+      [latest.inspection_id]
+    );
+    if (prior.length) return false;
+
     await conn.query(
       `INSERT INTO rework_decision (decision_id, inspection_id, authorized_by, assigned_to, decision, decided_at)
        VALUES (?, ?, ?, ?, ?, ?)`,
@@ -295,7 +310,12 @@ app.post('/api/decisions', wrap(async (req, res) => {
         [newId('HLD'), assembly_id, latest.inspection_id, decisionId, now]
       );
     }
+    return true;
   });
+
+  if (!saved) {
+    return conflict(res, ALREADY_DECIDED);
+  }
 
   res.status(201).json({
     decision_id: decisionId,

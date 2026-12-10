@@ -3,6 +3,7 @@
 
 const $ = (sel) => document.querySelector(sel);
 const SECTIONS = ['orders', 'assembly', 'defect', 'inspection', 'decision'];
+const ALREADY_DECIDED_TEXT = 'A decision was already recorded for this inspection. Record a new inspection to decide again.';
 let assemblyId = null;
 let employees = [];
 
@@ -173,9 +174,12 @@ async function loadAssemblyDetail() {
     body.appendChild(tr);
   });
 
-  const canDecide = li && li.result === 'Fail';
+  const decided = li && li.decision_count > 0;
+  const canDecide = li && li.result === 'Fail' && !decided;
   $('#go-decision').disabled = !canDecide;
-  $('#decision-hint').textContent = canDecide ? '' : 'Rework or reject is available only after a failed inspection.';
+  let reason = '';
+  if (!canDecide) reason = decided ? ALREADY_DECIDED_TEXT : 'Rework or reject is available only after a failed inspection.';
+  $('#decision-hint').textContent = reason;
 }
 
 $('#go-defect').addEventListener('click', () => { location.hash = '#defect'; });
@@ -272,10 +276,13 @@ async function loadDecisionView() {
     summary.appendChild(el('dt', k));
     summary.appendChild(el('dd', v));
   });
-  const ok = li && li.result === 'Fail';
+  const decided = li && li.decision_count > 0;
+  const ok = li && li.result === 'Fail' && !decided;
   $('#decision-submit').disabled = !ok;
   // Show the reason next to the button (linked by aria-describedby) instead of only in the message area
-  $('#decision-submit-hint').textContent = ok ? '' : 'A decision needs a failed inspection first.';
+  let reason = '';
+  if (!ok) reason = decided ? ALREADY_DECIDED_TEXT : 'A decision needs a failed inspection first.';
+  $('#decision-submit-hint').textContent = reason;
 }
 
 $('#decision-form').addEventListener('submit', async (e) => {
